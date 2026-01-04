@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gaurav's Growth Scheduler</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-color: #1e1e1e;
+            --text-color: #e0e0e0;
+            --accent-learn: #4facfe;
+            --accent-build: #00f260;
+            --accent-earn: #f093fb;
+        }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h2 { margin-bottom: 10px; }
+        .card {
+            background-color: var(--card-color);
+            padding: 20px;
+            border-radius: 15px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+        }
+        label { display: block; margin-top: 15px; font-weight: bold; }
+        input[type="time"], input[type="number"] {
+            width: 95%;
+            padding: 10px;
+            background: #2c2c2c;
+            border: 1px solid #444;
+            color: white;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        .slider-container { margin-top: 15px; }
+        input[type="range"] { width: 100%; }
+        
+        button {
+            background: linear-gradient(45deg, #4facfe, #00f260);
+            border: none;
+            color: black;
+            font-weight: bold;
+            padding: 15px;
+            width: 100%;
+            border-radius: 10px;
+            font-size: 18px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        
+        .schedule-item {
+            padding: 15px;
+            border-left: 5px solid #fff;
+            margin-bottom: 10px;
+            background: #252525;
+            border-radius: 0 10px 10px 0;
+        }
+        .learn { border-color: var(--accent-learn); }
+        .build { border-color: var(--accent-build); }
+        .earn { border-color: var(--accent-earn); }
+        
+        .time-label { font-size: 0.9em; color: #aaa; }
+        .task-label { font-size: 1.2em; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h2>🚀 Gaurav's Scheduler</h2>
+
+    <div class="card">
+        <label>Start Time</label>
+        <input type="time" id="startTime" value="09:00">
+
+        <label>Total Hours Available</label>
+        <input type="number" id="totalHours" value="8">
+
+        <div class="slider-container">
+            <label style="color:var(--accent-learn)">📚 Learning (Theory) <span id="learnVal">30%</span></label>
+            <input type="range" id="learnRange" min="0" max="100" value="30" oninput="updateSliders('learn')">
+        </div>
+
+        <div class="slider-container">
+            <label style="color:var(--accent-build)">🛠 Building (Coding) <span id="buildVal">50%</span></label>
+            <input type="range" id="buildRange" min="0" max="100" value="50" oninput="updateSliders('build')">
+        </div>
+
+        <div class="slider-container">
+            <label style="color:var(--accent-earn)">💰 Earning (Work) <span id="earnVal">20%</span></label>
+            <input type="range" id="earnRange" min="0" max="100" value="20" oninput="updateSliders('earn')">
+        </div>
+
+        <button onclick="generateSchedule()">Generate Schedule</button>
+    </div>
+
+    <div id="output" class="card" style="display:none;">
+        <h3>Your Plan for Today:</h3>
+        <div id="scheduleList"></div>
+    </div>
+
+    <script>
+        function updateSliders(changed) {
+            // Simple visual update, logic helps user keep track roughly
+            document.getElementById(changed+'Val').innerText = document.getElementById(changed+'Range').value + "%";
+        }
+
+        function addMinutes(time, minsToAdd) {
+            const [h, m] = time.split(':').map(Number);
+            const date = new Date();
+            date.setHours(h);
+            date.setMinutes(m + minsToAdd);
+            return date.toTimeString().slice(0, 5);
+        }
+
+        function generateSchedule() {
+            const start = document.getElementById('startTime').value;
+            const hours = parseFloat(document.getElementById('totalHours').value);
+            
+            let l = parseInt(document.getElementById('learnRange').value);
+            let b = parseInt(document.getElementById('buildRange').value);
+            let e = parseInt(document.getElementById('earnRange').value);
+            
+            // Normalize to 100% just in case
+            const total = l + b + e;
+            l = (l/total) * hours;
+            b = (b/total) * hours;
+            e = (e/total) * hours;
+
+            const list = document.getElementById('scheduleList');
+            list.innerHTML = "";
+
+            let currentTime = start;
+
+            // Helper to create blocks
+            function createBlock(name, durationHrs, cssClass) {
+                if (durationHrs < 0.1) return;
+                const minutes = Math.round(durationHrs * 60);
+                const endTime = addMinutes(currentTime, minutes);
+                
+                list.innerHTML += `
+                    <div class="schedule-item ${cssClass}">
+                        <div class="time-label">${currentTime} - ${endTime} (${minutes} min)</div>
+                        <div class="task-label">${name}</div>
+                    </div>
+                `;
+                currentTime = endTime;
+            }
+
+            createBlock("📚 Learn: ML Theory & Docs", l, "learn");
+            createBlock("🛠 Build: Coding Projects", b, "build");
+            createBlock("💰 Earn: Freelance/Job Ops", e, "earn");
+
+            document.getElementById('output').style.display = 'block';
+            
+            // Auto-save settings
+            localStorage.setItem('gaurav_start', start);
+            localStorage.setItem('gaurav_hours', hours);
+        }
+
+        // Load saved settings
+        if(localStorage.getItem('gaurav_start')) {
+            document.getElementById('startTime').value = localStorage.getItem('gaurav_start');
+            document.getElementById('totalHours').value = localStorage.getItem('gaurav_hours');
+        }
+    </script>
+</body>
+</html>
